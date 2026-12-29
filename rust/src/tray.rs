@@ -3,19 +3,20 @@
 //! 用 Shell_NotifyIconW 创建托盘图标，右键菜单可「打开网页 / 退出」。
 //! 这是进程保活的关键 —— 没有它，main 函数结束后进程就退出了。
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::OnceLock;
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Shell::{
-    Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW,
+    ShellExecuteW, Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE,
+    NOTIFYICONDATAW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
     DispatchMessageW, GetCursorPos, GetMessageW, LoadIconW, PostQuitMessage, RegisterClassW,
     SetForegroundWindow, TrackPopupMenu, TranslateMessage, CW_USEDEFAULT, HMENU, MF_SEPARATOR,
-    MF_STRING, MSG, TPM_BOTTOMALIGN, TPM_LEFTALIGN, WM_APP, WM_COMMAND, WM_DESTROY, WM_LBUTTONUP,
-    WM_RBUTTONUP, WNDCLASSW, WS_OVERLAPPED,
+    MF_STRING, MSG, SW_SHOWNORMAL, TPM_BOTTOMALIGN, TPM_LEFTALIGN, WM_APP, WM_COMMAND, WM_DESTROY,
+    WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSW, WS_OVERLAPPED,
 };
 
 use crate::util;
@@ -28,8 +29,9 @@ const WM_TRAY: u32 = WM_APP + 1;
 const IDM_OPEN: usize = 1001;
 const IDM_EXIT: usize = 1002;
 
-/// 跨消息循环传参：url 指针（在 main 里保持存活）
-static URL_PTR: AtomicUsize = AtomicUsize::new(0);
+/// 跨消息循环传参：完整的 UTF-16 网址，始终包含 Windows API 需要的结尾 NUL。
+/// 不能直接保存 Rust str 的裸指针：str 不保证 NUL 结尾，ShellExecuteW 会越界读取。
+static OPEN_URL: OnceLock<Vec<u16>> = OnceLock::new();
 
 /// 窗口过程：处理托盘图标的鼠标事件和菜单命令
 unsafe extern "system" fn wndproc(
@@ -99,24 +101,33 @@ fn show_menu(hwnd: HWND) {
 
 /// 用系统默认浏览器打开网页地址
 fn open_url() {
-    let ptr = URL_PTR.load(Ordering::Relaxed) as *const u16;
-    if ptr.is_null() {
+    let Some(url) = OPEN_URL.get() else {
+        util::log("打开网页失败：网址尚未初始化");
         return;
-    }
-    let mut len = 0usize;
-    unsafe {
-        while *ptr.add(len) != 0 {
-            len += 1;
-        }
-        let url: Vec<u16> = std::slice::from_raw_parts(ptr, len).to_vec();
-        let op: Vec<u16> = "open\0".encode_utf16().collect();
-        windows_sys::Win32::UI::Shell::ShellExecuteW(
+    };
+    let display = String::from_utf16_lossy(&url[..url.len().saturating_sub(1)]);
+    let op: Vec<u16> = "open\0".encode_utf16().collect();
+    let result = unsafe {
+        ShellExecuteW(
             std::ptr::null_mut(),
             op.as_ptr(),
             url.as_ptr(),
             std::ptr::null(),
             std::ptr::null(),
-            1, // SW_SHOWNORMAL
+            SW_SHOWNORMAL,
+        )
+    };
+    // ShellExecuteW 返回值大于 32 才表示成功。
+    if (result as isize) > 32 {
+        util::log(&format!("已请求默认浏览器打开网页：{}", display));
+    } else {
+        util::log(&format!(
+            "打开网页失败：ShellExecuteW 错误码 {}，网址 {}",
+            result as isize, display
+        ));
+        util::msgbox(
+            &format!("无法启动默认浏览器，请手动访问：\n{}", display),
+            "AfterburnerWebMonitor",
         );
     }
 }
@@ -157,11 +168,10 @@ fn new_nid(hwnd: HWND) -> NOTIFYICONDATAW {
 }
 
 /// 创建托盘图标并进入消息循环（阻塞，直到用户选择退出）
-///
-/// `url` 需要在整个消息循环期间保持存活，调用方负责。
 pub fn run(url: &str) {
-    // 保存 url 指针供窗口过程使用
-    URL_PTR.store(url.as_ptr() as usize, Ordering::Relaxed);
+    // 保存一份独立、NUL 结尾的 UTF-16 网址，生命周期覆盖整个消息循环。
+    let wide_url: Vec<u16> = url.encode_utf16().chain(std::iter::once(0)).collect();
+    let _ = OPEN_URL.set(wide_url);
 
     unsafe {
         let hinst = GetModuleHandleW(std::ptr::null());

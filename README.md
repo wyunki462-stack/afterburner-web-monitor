@@ -1,7 +1,7 @@
 # AfterburnerWebMonitor
 
-> **当前版本 v2.6.1** —— v2.0 起用 Rust 完全重写：内存 22 MB → **12 MB**，体积 15.3 MB → **500 KB 级**，无窗口静默运行，专属图标。
-> 无需安装 Python，单个 exe 即用。源码见 [`rust/`](rust/)，发布包见 [Releases](https://github.com/wyunki462-stack/afterburner-web-monitor/releases/latest)。
+> **当前版本 v2.6.2（Windows） / v1.0.0（Android）** —— v2.0 起用 Rust 完全重写：内存 22 MB → **12 MB**，体积 15.3 MB → **500 KB 级**，无窗口静默运行，专属图标。
+> 无需安装 Python，单个 exe 即用。Windows 端源码见 [`rust/`](rust/)，安卓客户端源码见 [`android/`](android/)，发布包见 [Releases](https://github.com/wyunki462-stack/afterburner-web-monitor/releases/latest)。
 
 把 **MSI Afterburner** / **HWiNFO64** 的硬件监控数据变成手机可看的实时网页。
 
@@ -31,6 +31,22 @@ Afterburner 的监控表里没有 CPU 温度（Tctl/Tdie）、CPU 功耗、GPU �
 - 无窗口后台运行，托盘图标控制
 - 手机、平板只要能连 WiFi 就能看
 - 内置开机自启设置（四个开关，真正写入 Windows 启动项）
+
+---
+
+## 安卓 App（v1.0.0）
+
+Windows 端新增原生 Android 客户端，电脑继续负责共享内存采集，手机通过同一局域网读取现有 HTTP 接口。源码位于 [`android/`](android/README.md)，安装包见 [Releases](https://github.com/wyunki462-stack/afterburner-web-monitor/releases/latest)。
+
+- 支持 Android 6.0（API 23）及以上
+- 每秒刷新 GPU / CPU / 内存 / 硬盘 / 主板等传感器卡片，温度按数值变色
+- 显示实时 FPS、帧时间、平均帧、1% Low、0.1% Low 与最近 60 秒曲线
+- 支持小飞机 / HWiNFO 全显示 / HWiNFO 自选三档切换，可搜索、全选、全不选、恢复智能默认
+- 可查看和修改 Windows 端开机自启项，远程启动 Afterburner / RTSS / HWiNFO，配置 HWiNFO Shared Memory Support
+- **App 在前台期间强制屏幕常亮**，不跟随系统息屏设置；退到后台或退出后恢复系统原行为
+- 局域网请求直连，避免系统代理或 VPN 干扰；支持竖屏、横屏与横竖屏切换
+
+> 手机需要连接与电脑相同的 Wi-Fi / 局域网；如果手机状态栏只显示 5G/4G 移动数据，访问 `192.168.x.x` 会超时。不要把 8777 端口直接暴露到公网，当前服务没有登录认证。
 
 ---
 
@@ -91,7 +107,7 @@ HWiNFO 的共享内存默认是**关闭**的，需要先在 HWiNFO 里开启
 
 ### 方式一：直接运行 exe（推荐普通用户）
 
-1. 从 [Releases](../../releases) 下载 `AfterburnerWebMonitor-v2.6.1-x64-portable.zip` 并解压
+1. 从 [Releases](https://github.com/wyunki462-stack/afterburner-web-monitor/releases/latest) 下载 `AfterburnerWebMonitor-v2.6.2-x64-portable.zip` 并解压
 2. 双击 `AfterburnerWebMonitor.exe`
 3. 弹出提示框会显示手机访问地址，例如 `http://192.168.4.9:8777`
 4. 手机连同一 WiFi，浏览器打开该地址
@@ -255,6 +271,25 @@ HWiNFO 没有这样的"用户选择"标志位，所以走了另一条路：
 - HWiNFO 免费版共享内存有 **12 小时**连续运行限制
 - HWiNFO 必须管理员权限运行，会弹一次 UAC
 - 开机自启里的 RTSS / HWiNFO 同样需要管理员权限，从启动项拉起时会弹 UAC（无法绕过）
+
+---
+
+## 版本历史
+
+| 版本 | 变更 |
+|---|---|
+| **Windows v2.6.2** | 修复托盘「打开网页」无反应：使用 NUL 结尾 UTF-16 网址，检查 ShellExecuteW 返回值并记录日志 |
+| **Android v1.0.0** | 首个原生安卓客户端：实时传感器卡片、FPS 曲线、三档数据源、远程控制、前台强制屏幕常亮 |
+| **Windows v2.6.1** | 修复四个开机自启开关，真正写入 Windows 启动项；新增 HWiNFO 开机自启 |
+| **Windows v2.6.0** | 三档数据源（小飞机 / HWiNFO 全显示 / HWiNFO 自选）+ 自选弹窗 |
+| Windows v2.5.0 | 支持 HWiNFO 数据源，一键开启共享内存 |
+| Windows v2.4.1 | 修复帧率读不到 |
+| Windows v2.4.0 | 全新应用图标 |
+| Windows v2.3.0 | 隐藏控制台黑窗口，纯托盘静默运行 |
+| Windows v2.2.0 | 修复点确定后进程退出 |
+| Windows v2.1.0 | 修复显示了全部项目而非勾选项 |
+| Windows v2.0.0 | 用 Rust 重写 |
+| v1.0.0 | Python 初版 |
 
 ---
 

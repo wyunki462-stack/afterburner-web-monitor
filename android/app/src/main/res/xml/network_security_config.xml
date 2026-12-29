@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 电脑端默认使用局域网 HTTP，明文流量仅限用户主动填写的监控服务地址。 -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

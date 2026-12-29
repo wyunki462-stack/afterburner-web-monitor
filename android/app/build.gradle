@@ -1,0 +1,31 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.wyunki.afterburnermonitor'
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId 'com.wyunki.afterburnermonitor'
+        minSdk = 23
+        targetSdk = 37
+        versionCode = 1
+        versionName = '1.0.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            shrinkResources = false
+            // 个人局域网工具：直接使用本机 debug 签名，生成即可安装的 release APK。
+            signingConfig = signingConfigs.debug
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

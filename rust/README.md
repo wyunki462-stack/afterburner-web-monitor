@@ -2,7 +2,7 @@
 
 把 **MSI Afterburner** / **HWiNFO64** 的硬件监控数据变成手机可看的网页 —— 手机连同一 WiFi，浏览器打开就能实时看 CPU/GPU 温度、占用率、帧数等。
 
-> 当前版本 **v2.6.1**。v2.0 起用 **Rust** 重写，相比 v1.0（Python）内存占用从 ~50 MB 降到 **~12 MB**，体积从 19 MB 降到 **500 KB 级**，且无任何运行时依赖。
+> 当前版本 **v2.6.2**。v2.0 起用 **Rust** 重写，相比 v1.0（Python）内存占用从 ~50 MB 降到 **~12 MB**，体积从 19 MB 降到 **500 KB 级**，且无任何运行时依赖。
 
 ## 特性
 
@@ -17,10 +17,19 @@
 
 ## 快速开始
 
-1. 从 [Releases](../../releases) 下载 `AfterburnerWebMonitor-v2.6.0-x64-portable.zip`
+1. 从 [Releases](../../releases) 下载 `AfterburnerWebMonitor-v2.6.2-x64-portable.zip`
 2. 解压，双击 `AfterburnerWebMonitor.exe`
 3. 弹出提示框会显示手机访问地址，例如 `http://192.168.4.9:8777`
 4. 手机连同一 WiFi，浏览器打开该地址
+
+### 安卓 App
+
+项目内新增原生安卓客户端，源码与使用说明见 [`android/`](../android/README.md)，安装包可从 [Releases](https://github.com/wyunki462-stack/afterburner-web-monitor/releases/latest) 下载 `AfterburnerMonitor-Android-v1.0.0.apk`。
+
+- 支持 Android 6.0 及以上，复用本项目的全部监控与远程控制接口
+- 原生传感器卡片、60 秒 FPS 曲线、横竖屏切换
+- 可切换数据源、选择 HWiNFO 项目、远程启动程序与修改开机自启
+- **App 在前台期间强制屏幕常亮**，退到后台后恢复系统息屏行为
 
 ### 前置条件
 
@@ -240,6 +249,7 @@ netsh advfirewall firewall add rule name="AfterburnerWebMonitor" dir=in action=a
 
 | 版本 | 变更 |
 |---|---|
+| **2.6.2** | 修复托盘菜单「打开网页」无反应：改为保存完整、NUL 结尾的 UTF-16 网址，避免裸指针越界读取；新增浏览器启动结果日志与失败提示 |
 | **2.6.1** | 修复「开机自启」开关全是摆设 —— 补齐 `src/autostart.rs`，四个开关真正写入 `HKCU\...\Run`；新增 HWiNFO 开机自启开关；接管并清理旧版 `LHMViewer_*` 启动项 |
 | **2.6.0** | 数据源改为三档（小飞机 / HWiNFO 全显示 / HWiNFO 自选），新增自选弹窗（搜索、分组、智能默认） |
 | **2.5.0** | 新增 HWiNFO64 数据源；一键开启共享内存 + 提权启动；过滤从 425 项收敛到 75 项并自动分组 |
